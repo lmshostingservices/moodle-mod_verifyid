@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Define the complete verifyid structure for backup.
  */
@@ -37,7 +35,7 @@ class backup_verifyid_activity_structure_step extends backup_activity_structure_
         // Define each element separated.
         $verifyid = new backup_nested_element('verifyid', ['id'], [
             'name', 'intro', 'introformat', 'instructions', 'completionverified',
-            'timecreated', 'timemodified'
+            'timecreated', 'timemodified',
         ]);
 
         // Define sources.

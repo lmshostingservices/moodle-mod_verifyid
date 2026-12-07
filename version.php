@@ -17,7 +17,8 @@
 /**
  * Version information for AI Verify ID activity module.
  *
- * v3.1.6 - SESSION LOCK FIX: Added \core\session\manager::write_close() after auth checks to prevent blocking concurrent requests during AI verification.
+ * v3.1.6 - SESSION LOCK FIX: Added \core\session\manager::write_close() after auth checks to prevent
+ *          blocking concurrent requests during AI verification.
  * v3.0.0 - COMPLETE REBUILD from scratch with ZERO CSS and ZERO JavaScript.
  * This is the absolute minimal Moodle activity skeleton to ensure navigation
  * is never affected.

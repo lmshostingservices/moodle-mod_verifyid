@@ -51,13 +51,13 @@ verifyid_view($verifyid, $course, $cm, $context);
 
 echo $OUTPUT->header();
 
-// Explicitly include aiconfig lib.php if available
+// Explicitly include aiconfig lib.php if available.
 $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
 if (file_exists($aiconfiglib)) {
     require_once($aiconfiglib);
 }
 
-// Priority 1: Central Config (recommended for multi-plugin setups)
+// Priority 1: Central Config (recommended for multi-plugin setups).
 $siteid = '';
 $apikey = '';
 if (function_exists('local_aiconfig_get_siteid')) {
@@ -67,7 +67,7 @@ if (function_exists('local_aiconfig_get_apikey')) {
     $apikey = local_aiconfig_get_apikey();
 }
 
-// Priority 2: Plugin settings as fallback
+// Priority 2: Plugin settings as fallback.
 if (empty($siteid)) {
     $siteid = get_config('mod_verifyid', 'siteid');
 }
@@ -84,25 +84,28 @@ if ((empty($siteid) || empty($apikey)) && !\mod_verifyid\byok::uses()) {
 if ($canreview) {
     $pendingcount = $DB->count_records('verifyid_attempts', [
         'verifyidid' => $verifyid->id,
-        'status' => 'pending'
+        'status' => 'pending',
     ]);
-    
+
     $reviewurl = new moodle_url('/mod/verifyid/review.php', ['id' => $cm->id]);
     echo html_writer::start_div('mb-3');
-    echo html_writer::link($reviewurl, get_string('review_submissions', 'mod_verifyid') . 
-        ($pendingcount > 0 ? ' (' . $pendingcount . ')' : ''), 
-        ['class' => 'btn btn-secondary']);
+    echo html_writer::link(
+        $reviewurl,
+        get_string('review_submissions', 'mod_verifyid') .
+        ($pendingcount > 0 ? ' (' . $pendingcount . ')' : ''),
+        ['class' => 'btn btn-secondary']
+    );
     echo html_writer::end_div();
 }
 
 if ($cansubmit) {
     $attempt = $DB->get_record('verifyid_attempts', [
         'verifyidid' => $verifyid->id,
-        'userid' => $USER->id
+        'userid' => $USER->id,
     ], '*', IGNORE_MULTIPLE);
-    
+
     if ($attempt) {
-        echo html_writer::start_div('alert alert-' . ($attempt->status === 'verified' ? 'success' : 
+        echo html_writer::start_div('alert alert-' . ($attempt->status === 'verified' ? 'success' :
             ($attempt->status === 'pending' ? 'warning' : 'danger')));
         echo html_writer::tag('h4', get_string('status_' . $attempt->status, 'mod_verifyid'));
         echo html_writer::tag('p', get_string('status_' . $attempt->status . '_desc', 'mod_verifyid'));

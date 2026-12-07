@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Returns the information on whether the module supports a feature.
  *
@@ -53,7 +51,7 @@ function verifyid_supports($feature) {
  * Saves a new instance of the module into the database.
  *
  * @param stdClass $data Form data
- * @param mod_verifyid_mod_form $mform The form
+ * @param object|null $mform The form
  * @return int The id of the newly inserted record
  */
 function verifyid_add_instance($data, ?object $mform = null) {
@@ -76,7 +74,7 @@ function verifyid_add_instance($data, ?object $mform = null) {
  * Updates an instance of the module in the database.
  *
  * @param stdClass $data Form data
- * @param mod_verifyid_mod_form $mform The form
+ * @param object|null $mform The form
  * @return bool Success/Failure
  */
 function verifyid_update_instance($data, ?object $mform = null) {
@@ -176,7 +174,7 @@ function verifyid_get_completion_state($course, $cm, $userid, $type) {
     $verified = $DB->record_exists('verifyid_attempts', [
         'verifyidid' => $verifyid->id,
         'userid' => $userid,
-        'status' => 'verified'
+        'status' => 'verified',
     ]);
 
     return $verified;

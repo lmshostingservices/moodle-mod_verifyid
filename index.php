@@ -41,8 +41,10 @@ echo $OUTPUT->heading(get_string('modulenameplural', 'mod_verifyid'));
 $verifyids = get_all_instances_in_course('verifyid', $course);
 
 if (empty($verifyids)) {
-    notice(get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_verifyid')),
-           new moodle_url('/course/view.php', ['id' => $course->id]));
+    notice(
+        get_string('thereareno', 'moodle', get_string('modulenameplural', 'mod_verifyid')),
+        new moodle_url('/course/view.php', ['id' => $course->id])
+    );
 }
 
 $table = new html_table();

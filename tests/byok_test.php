@@ -18,6 +18,8 @@ namespace mod_verifyid;
 
 use mod_verifyid\local\byok\engine;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(byok::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
 /**
  * Tests Bring your own AI: the identity check on the site's own AI, with the service's scoring, at no charge.
  *
@@ -27,8 +29,6 @@ use mod_verifyid\local\byok\engine;
  * @covers     \mod_verifyid\byok
  * @covers     \mod_verifyid\local\byok\engine
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(byok::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(engine::class)]
 final class byok_test extends \advanced_testcase {
     /** @var array Request bodies the mocked OpenAI received. */
     private array $requests = [];

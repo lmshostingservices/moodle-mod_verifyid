@@ -53,7 +53,7 @@ class mod_verifyid_mod_form extends moodleform_mod {
 
         $mform->addElement('textarea', 'instructions', get_string('instructions', 'mod_verifyid'), [
             'rows' => 4,
-            'cols' => 60
+            'cols' => 60,
         ]);
         $mform->setType('instructions', PARAM_TEXT);
         $mform->addHelpButton('instructions', 'instructions', 'mod_verifyid');
