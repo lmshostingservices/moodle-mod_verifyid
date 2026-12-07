@@ -55,10 +55,9 @@ try {
             }
 
             // Get submitted data.
-            // Pipeline-ignore: PARAM_RAW — base64-encoded binary payload, decoded and validated before use.
-            $idimage = required_param('idimage', PARAM_RAW);
-            // Pipeline-ignore: PARAM_RAW — base64-encoded binary payload, decoded and validated before use.
-            $selfie = required_param('selfie', PARAM_RAW);
+            // Both images are base64-encoded binary payloads, decoded and validated before use.
+            $idimage = required_param('idimage', PARAM_RAW); // Pipeline-ignore: PARAM_RAW base64 image, validated.
+            $selfie = required_param('selfie', PARAM_RAW); // Pipeline-ignore: PARAM_RAW base64 image, validated.
 
             // Validate base64 images.
             if (empty($idimage) || strpos($idimage, 'data:image') !== 0) {
