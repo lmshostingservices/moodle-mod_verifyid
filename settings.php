@@ -36,27 +36,22 @@ if ($hassiteconfig && isset($settings)) {
     $centralconfiginstalled = file_exists($CFG->dirroot . '/local/aiconfig/version.php');
 
     if ($centralconfiginstalled) {
-        $settings->add(new admin_setting_heading(
-            'mod_verifyid/centralconfig_notice',
-            '',
-            '<div style="padding: 12px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px;' .
-                ' margin-bottom: 16px;">' .
-            '<strong style="color: #047857;">AI Grader Central Config is installed.</strong><br>' .
-            'Site ID and API Key are managed centrally. ' .
-            '<a href="' . $centralconfigurl->out() . '">Configure Central Settings</a>' .
-            '</div>'
-        ));
+        $notice = html_writer::div(
+            html_writer::tag('strong', get_string('central_installed', 'mod_verifyid')) . html_writer::empty_tag('br') .
+                get_string('central_installed_desc', 'mod_verifyid') . ' ' .
+                html_writer::link($centralconfigurl, get_string('central_configure', 'mod_verifyid')),
+            'alert alert-success verifyid-central-notice'
+        );
     } else {
-        $settings->add(new admin_setting_heading(
-            'mod_verifyid/centralconfig_notice',
-            '',
-            '<div style="padding: 12px; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px;' .
-                ' margin-bottom: 16px;">' .
-            '<strong style="color: #b45309;">Recommended: Install AI Grader Central Config</strong><br>' .
-            'Configure Site ID and API Key once for all AI Grader plugins.' .
-            '</div>'
-        ));
+        $notice = html_writer::div(
+            html_writer::tag('strong', get_string('central_recommended', 'mod_verifyid')) . html_writer::empty_tag('br') .
+                get_string('central_recommended_desc', 'mod_verifyid'),
+            'alert alert-warning verifyid-central-notice'
+        );
     }
+    $settings->add(new admin_setting_heading('mod_verifyid/centralconfig_notice', '', $notice));
+
+    $fallback = $centralconfiginstalled ? ' ' . get_string('central_fallback', 'mod_verifyid') : '';
 
     // API URL setting.
     $settings->add(new admin_setting_configtext(
@@ -71,7 +66,7 @@ if ($hassiteconfig && isset($settings)) {
     $settings->add(new admin_setting_configtext(
         'mod_verifyid/siteid',
         get_string('siteid', 'mod_verifyid'),
-        get_string('siteid_desc', 'mod_verifyid') . ($centralconfiginstalled ? ' (Fallback - Central Config takes priority)' : ''),
+        get_string('siteid_desc', 'mod_verifyid') . $fallback,
         '',
         PARAM_TEXT
     ));
@@ -80,7 +75,7 @@ if ($hassiteconfig && isset($settings)) {
     $settings->add(new admin_setting_configpasswordunmask(
         'mod_verifyid/apikey',
         get_string('apikey', 'mod_verifyid'),
-        get_string('apikey_desc', 'mod_verifyid') . ($centralconfiginstalled ? ' (Fallback - Central Config takes priority)' : ''),
+        get_string('apikey_desc', 'mod_verifyid') . $fallback,
         ''
     ));
 

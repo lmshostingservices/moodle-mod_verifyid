@@ -1,17 +1,37 @@
 {{!
-    AI Verify ID - Student View Template
+    This file is part of Moodle - http://moodle.org/
 
-    v3.0.0 - Beautiful styled interface with face detection overlay.
-    All styles contained within #verifyid-root to prevent nav interference.
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
 
-    @template   mod_verifyid/student_view
-    @copyright  2025 Essay Grader AI
-    @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_verifyid/student_view
+
+    Learner page: upload the ID document, take a webcam photo, submit.
+    The behaviour is in the AMD module mod_verifyid/student_view.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none (elements are found by id inside #verifyid-root)
+
+    Context variables required for this template:
+    * hasinstructions - whether the trainer wrote instructions
+    * instructions - formatted instructions HTML
 
     Example context (json):
     {
-        "cmid": 1,
-        "sesskey": "abc123",
         "hasinstructions": true,
         "instructions": "Have your ID ready."
     }
@@ -20,13 +40,13 @@
 
     <div class="verifyid-header">
         <h2>{{#str}}pluginname, mod_verifyid{{/str}}</h2>
-        <p>Complete the steps below to verify your identity</p>
+        <p>{{#str}}intro_steps, mod_verifyid{{/str}}</p>
     </div>
 
     {{#hasinstructions}}
     <div class="verifyid-instructions">
         <h5>{{#str}}instructions, mod_verifyid{{/str}}</h5>
-        <p>{{{instructions}}}</p>
+        <div>{{{instructions}}}</div>
     </div>
     {{/hasinstructions}}
 
@@ -34,7 +54,7 @@
         <div class="verifyid-step-header">
             <div class="verifyid-step-number">1</div>
             <div class="verifyid-step-title">{{#str}}step1_title, mod_verifyid{{/str}}</div>
-            <div id="step1-check" class="verifyid-check-icon" style="display:none;">
+            <div id="step1-check" class="verifyid-check-icon d-none">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
@@ -48,9 +68,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                 </span>
-                <span class="verifyid-upload-text">Click to upload your ID document</span>
-                <span class="verifyid-upload-hint">Passport, driver's license, or national ID card</span>
-                <input type="file" id="id-file-input" class="verifyid-file-input" accept="image/*">
+                <span class="verifyid-upload-text">{{#str}}upload_click, mod_verifyid{{/str}}</span>
+                <span class="verifyid-upload-hint">{{#str}}upload_hint, mod_verifyid{{/str}}</span>
+                <input type="file" id="id-file-input" class="verifyid-file-input" accept="image/*" aria-label="{{#str}}upload_id, mod_verifyid{{/str}}">
             </label>
             <div class="verifyid-upload-guidance">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -66,7 +86,7 @@
         <div class="verifyid-step-header">
             <div class="verifyid-step-number">2</div>
             <div class="verifyid-step-title">{{#str}}step2_title, mod_verifyid{{/str}}</div>
-            <div id="step2-check" class="verifyid-check-icon" style="display:none;">
+            <div id="step2-check" class="verifyid-check-icon d-none">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
@@ -80,9 +100,9 @@
                 </svg>
                 {{#str}}start_camera, mod_verifyid{{/str}}
             </button>
-            <div id="camera-container" class="verifyid-camera-container" style="display:none;">
+            <div id="camera-container" class="verifyid-camera-container d-none">
                 <div class="verifyid-video-wrapper">
-                    <video id="verifyid-video" autoplay playsinline></video>
+                    <video id="verifyid-video" autoplay playsinline muted></video>
                     <div id="face-frame" class="verifyid-face-frame"></div>
                     <div id="face-tick" class="verifyid-face-tick">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -90,7 +110,7 @@
                         </svg>
                     </div>
                 </div>
-                <p id="camera-hint" class="verifyid-camera-hint">Position your face within the rectangle</p>
+                <p id="camera-hint" class="verifyid-camera-hint">{{#str}}face_hint_position, mod_verifyid{{/str}}</p>
                 <div class="verifyid-camera-actions">
                     <button type="button" id="capture-btn" class="verifyid-btn verifyid-btn-primary" disabled>
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -102,7 +122,7 @@
                 </div>
             </div>
             <div id="selfie-preview" class="verifyid-preview"></div>
-            <button type="button" id="retake-btn" class="verifyid-btn verifyid-btn-secondary" style="display:none; margin-top: 12px;">
+            <button type="button" id="retake-btn" class="verifyid-btn verifyid-btn-secondary verifyid-retake-btn d-none">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
@@ -125,218 +145,3 @@
         <p class="verifyid-loading-text">{{#str}}verifying, mod_verifyid{{/str}}</p>
     </div>
 </div>
-
-{{#js}}
-/* eslint-disable no-alert, promise/always-return */
-(function() {
-    var idImageData = null;
-    var selfieData = null;
-    var videoStream = null;
-    var faceDetected = false;
-    var detectionInterval = null;
-    var cmid = '{{cmid}}';
-    var sesskey = '{{sesskey}}';
-
-    document.getElementById('id-file-input').addEventListener('change', function(e) {
-        var file = e.target.files[0];
-        if (!file) {
-            return;
-        }
-
-        var reader = new FileReader();
-        reader.onload = function(ev) {
-            idImageData = ev.target.result;
-            document.getElementById('id-preview').innerHTML = '<img src="' + ev.target.result + '">';
-            document.getElementById('upload-area').classList.add('has-file');
-            document.getElementById('step1-check').style.display = 'inline-flex';
-            updateSubmitButton();
-        };
-        reader.readAsDataURL(file);
-    });
-
-    document.getElementById('start-camera-btn').addEventListener('click', function() {
-        navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}})
-            .then(function(stream) {
-                videoStream = stream;
-                var video = document.getElementById('verifyid-video');
-                video.srcObject = stream;
-                document.getElementById('start-camera-btn').style.display = 'none';
-                document.getElementById('camera-container').style.display = 'block';
-                // V3.1.9 FIX-VI-CAPTURE: Enable capture button immediately when camera is
-                // running — face detection is advisory only and must not block submission.
-                var captureBtn = document.getElementById('capture-btn');
-                captureBtn.disabled = false;
-                var cameraHint = document.getElementById('camera-hint');
-                if (cameraHint) {
-                    cameraHint.textContent = 'Camera ready — position your face and capture';
-                }
-                startFaceDetection();
-            })
-            .catch(function(err) {
-                alert('Camera error: ' + err.message);
-            });
-    });
-
-    function startFaceDetection() {
-        var video = document.getElementById('verifyid-video');
-        var faceFrame = document.getElementById('face-frame');
-        var faceTick = document.getElementById('face-tick');
-        var cameraHint = document.getElementById('camera-hint');
-
-        var canvas = document.createElement('canvas');
-        var ctx = canvas.getContext('2d');
-
-        detectionInterval = setInterval(function() {
-            if (video.readyState !== 4) {
-                return;
-            }
-
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-
-            var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            var detected = detectFaceSimple(imageData, canvas.width, canvas.height);
-
-            // V3.1.9 FIX-VI-CAPTURE: Face detection is advisory only — button stays enabled.
-            if (detected && !faceDetected) {
-                faceDetected = true;
-                faceFrame.classList.add('face-detected');
-                faceTick.classList.add('visible');
-                cameraHint.classList.add('ready');
-                cameraHint.textContent = 'Face detected - Ready to capture!';
-            } else if (!detected && faceDetected) {
-                faceDetected = false;
-                faceFrame.classList.remove('face-detected');
-                faceTick.classList.remove('visible');
-                cameraHint.classList.remove('ready');
-                cameraHint.textContent = 'Position your face within the rectangle';
-            }
-        }, 200);
-    }
-
-    function detectFaceSimple(imageData, width, height) {
-        var data = imageData.data;
-        var centerX = width / 2;
-        var centerY = height / 2;
-        var checkWidth = width * 0.4;
-        var checkHeight = height * 0.5;
-        var skinPixels = 0;
-        var totalPixels = 0;
-
-        var startX = Math.floor(centerX - checkWidth / 2);
-        var endX = Math.floor(centerX + checkWidth / 2);
-        var startY = Math.floor(centerY - checkHeight / 2);
-        var endY = Math.floor(centerY + checkHeight / 2);
-
-        for (var y = startY; y < endY; y += 4) {
-            for (var x = startX; x < endX; x += 4) {
-                var idx = (y * width + x) * 4;
-                var r = data[idx];
-                var g = data[idx + 1];
-                var b = data[idx + 2];
-
-                if (isSkinColor(r, g, b)) {
-                    skinPixels++;
-                }
-                totalPixels++;
-            }
-        }
-
-        var skinRatio = skinPixels / totalPixels;
-        return skinRatio > 0.15;
-    }
-
-    function isSkinColor(r, g, b) {
-        var max = Math.max(r, g, b);
-        var min = Math.min(r, g, b);
-
-        return r > 60 && g > 40 && b > 20 &&
-               r > g && r > b &&
-               (max - min) > 15 &&
-               Math.abs(r - g) > 15 &&
-               r > 80;
-    }
-
-    document.getElementById('capture-btn').addEventListener('click', function() {
-
-        var video = document.getElementById('verifyid-video');
-        var canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        selfieData = canvas.toDataURL('image/jpeg', 0.9);
-        document.getElementById('selfie-preview').innerHTML = '<img src="' + selfieData + '">';
-
-        if (detectionInterval) {
-            clearInterval(detectionInterval);
-            detectionInterval = null;
-        }
-        if (videoStream) {
-            videoStream.getTracks().forEach(function(t) {
-                t.stop();
-            });
-        }
-        document.getElementById('camera-container').style.display = 'none';
-        document.getElementById('retake-btn').style.display = 'inline-flex';
-        document.getElementById('step2-check').style.display = 'inline-flex';
-        updateSubmitButton();
-    });
-
-    document.getElementById('retake-btn').addEventListener('click', function() {
-        selfieData = null;
-        faceDetected = false;
-        document.getElementById('selfie-preview').innerHTML = '';
-        document.getElementById('retake-btn').style.display = 'none';
-        document.getElementById('step2-check').style.display = 'none';
-        document.getElementById('face-frame').classList.remove('face-detected');
-        document.getElementById('face-tick').classList.remove('visible');
-        document.getElementById('camera-hint').classList.remove('ready');
-        document.getElementById('camera-hint').textContent = 'Position your face within the rectangle';
-        document.getElementById('capture-btn').disabled = true;
-        document.getElementById('start-camera-btn').click();
-        updateSubmitButton();
-    });
-
-    document.getElementById('submit-btn').addEventListener('click', function() {
-        if (!idImageData || !selfieData) {
-            return;
-        }
-        document.getElementById('loading-overlay').style.display = 'block';
-        document.getElementById('submit-btn').disabled = true;
-
-        var formData = new FormData();
-        formData.append('action', 'submit');
-        formData.append('cmid', cmid);
-        formData.append('sesskey', sesskey);
-        formData.append('idimage', idImageData);
-        formData.append('selfie', selfieData);
-
-        fetch(M.cfg.wwwroot + '/mod/verifyid/ajax.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(function(r) {
-            return r.json();
-        })
-        .then(function(data) {
-            if (data.success) {
-                window.location.reload();
-            } else {
-                alert(data.error || 'Verification failed');
-                document.getElementById('loading-overlay').style.display = 'none';
-                updateSubmitButton();
-            }
-        })
-        .catch(function(err) {
-            alert('Error: ' + err.message);
-            document.getElementById('loading-overlay').style.display = 'none';
-            updateSubmitButton();
-        });
-    });
-
-    function updateSubmitButton() {
-        document.getElementById('submit-btn').disabled = !(idImageData && selfieData);
-    }
-})();
-{{/js}}

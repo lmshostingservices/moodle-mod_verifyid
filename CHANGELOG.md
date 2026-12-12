@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.3.0] - 2026-12-12
+
+### Changed (Moodle Marketplace review MMRT-359)
+- Privacy: a data export now includes both photos (ID document and webcam photo) as files, and every stored detail: the name read from the ID, the document type, the face and name scores, the full AI response, and the trainer's decision, comment and date. Trainers' own review decisions are exported and, when a trainer's data is deleted, their name is removed from the attempts they reviewed. Every stored field is declared in the privacy metadata.
+- Groups: the review page, the pending count and the approve/reject action follow the activity's group mode. In separate groups, a trainer without "Access all groups" sees and decides only on learners in their own groups. The activity settings now offer a group mode.
+- Logging: viewing the activity, the activity list, submitting a check and reviewing one are now logged as standard Moodle events.
+- A second submission now shows a clear message instead of a missing-string placeholder.
+- The learner page and the review page now use Moodle web services, AMD JavaScript and templates; the old ajax.php is gone. All on-screen text uses language strings. The review page also shows the name read from the ID, the document type and the face and name scores.
+- Requires Moodle 4.2 or later (tested on 4.5 and 5.3). Nothing to do after upgrading.
+
 ## [3.2.1] - 2026-12-07
 
 ### Changed

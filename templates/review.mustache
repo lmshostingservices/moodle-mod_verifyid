@@ -1,0 +1,129 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_verifyid/review
+
+    Trainer review page: identity checks of the learners the trainer may see.
+
+    Data attributes required for JS:
+    * data-region="verifyid-search", "verifyid-attempt", "verifyid-comment"
+    * data-action="verifyid-review" with data-attemptid and data-decision
+
+    Context variables required for this template:
+    * groupselector - group menu HTML (may be empty)
+    * pendingurl, allurl - filter links
+    * showpending - whether only pending attempts are listed
+    * pendingcount - attempts waiting for review
+    * attempts - list of attempts
+
+    Example context (json):
+    {
+        "groupselector": "",
+        "pendingurl": "#",
+        "allurl": "#",
+        "showpending": true,
+        "pendingcount": 1,
+        "hasattempts": true,
+        "attempts": [{
+            "id": 3,
+            "fullname": "Sam Learner",
+            "searchname": "sam learner",
+            "status": "pending",
+            "statuslabel": "Pending Review",
+            "hassimilarity": true,
+            "similarity": "74.50",
+            "facesimilarity": "78.00",
+            "namesimilarity": "69.00",
+            "extractedname": "SAM LEARNER",
+            "documenttype": "passport",
+            "idimage": "",
+            "selfie": "",
+            "submitted": "12 December 2026, 9:00 AM",
+            "ispending": true,
+            "reviewcomment": ""
+        }]
+    }
+}}
+<div id="verifyid-review" class="verifyid-review">
+    <h3>{{#str}}review_submissions, mod_verifyid{{/str}}</h3>
+    {{{groupselector}}}
+    <div class="mb-3">
+        <a href="{{pendingurl}}" class="btn {{#showpending}}btn-primary{{/showpending}}{{^showpending}}btn-secondary{{/showpending}} me-2">
+            {{#str}}pending_reviews, mod_verifyid{{/str}}{{#pendingcount}} ({{pendingcount}}){{/pendingcount}}
+        </a>
+        <a href="{{allurl}}" class="btn {{^showpending}}btn-primary{{/showpending}}{{#showpending}}btn-secondary{{/showpending}}">
+            {{#str}}all_submissions, mod_verifyid{{/str}}
+        </a>
+    </div>
+    <div class="mb-3">
+        <label for="verifyid-search" class="visually-hidden sr-only">{{#str}}search_student, mod_verifyid{{/str}}</label>
+        <input type="search" id="verifyid-search" class="form-control verifyid-search" data-region="verifyid-search"
+            placeholder="{{#str}}search_student, mod_verifyid{{/str}}">
+    </div>
+    {{^hasattempts}}
+        <div class="verifyid-empty">
+            {{#showpending}}{{#str}}no_pending, mod_verifyid{{/str}}{{/showpending}}
+            {{^showpending}}{{#str}}no_submissions, mod_verifyid{{/str}}{{/showpending}}
+        </div>
+    {{/hasattempts}}
+    {{#attempts}}
+        <div class="verifyid-card verifyid-status-{{status}}" data-region="verifyid-attempt" data-student-name="{{searchname}}">
+            <div class="verifyid-card-header">
+                <span class="verifyid-card-name">{{fullname}}</span>
+                <span>
+                    {{#hassimilarity}}<span class="verifyid-score">{{similarity}}%</span>{{/hassimilarity}}
+                    <span class="verifyid-status">{{statuslabel}}</span>
+                </span>
+            </div>
+            <div class="verifyid-card-body">
+                <div class="verifyid-photos">
+                    <div>
+                        <p class="verifyid-photo-label">{{#str}}id_document, mod_verifyid{{/str}}</p>
+                        {{#idimage}}<img src="{{idimage}}" alt="{{#str}}id_document, mod_verifyid{{/str}}" class="verifyid-photo">{{/idimage}}
+                        {{^idimage}}<div class="verifyid-noimage">{{#str}}no_image, mod_verifyid{{/str}}</div>{{/idimage}}
+                    </div>
+                    <div>
+                        <p class="verifyid-photo-label">{{#str}}webcam_photo, mod_verifyid{{/str}}</p>
+                        {{#selfie}}<img src="{{selfie}}" alt="{{#str}}webcam_photo, mod_verifyid{{/str}}" class="verifyid-photo">{{/selfie}}
+                        {{^selfie}}<div class="verifyid-noimage">{{#str}}no_image, mod_verifyid{{/str}}</div>{{/selfie}}
+                    </div>
+                </div>
+                <dl class="verifyid-details">
+                    {{#extractedname}}<dt>{{#str}}extracted_name, mod_verifyid{{/str}}</dt><dd>{{extractedname}}</dd>{{/extractedname}}
+                    {{#documenttype}}<dt>{{#str}}document_type, mod_verifyid{{/str}}</dt><dd>{{documenttype}}</dd>{{/documenttype}}
+                    {{#facesimilarity}}<dt>{{#str}}face_match, mod_verifyid{{/str}}</dt><dd>{{facesimilarity}}%</dd>{{/facesimilarity}}
+                    {{#namesimilarity}}<dt>{{#str}}name_match, mod_verifyid{{/str}}</dt><dd>{{namesimilarity}}%</dd>{{/namesimilarity}}
+                    <dt>{{#str}}submitted, mod_verifyid{{/str}}</dt><dd>{{submitted}}</dd>
+                    {{#reviewcomment}}<dt>{{#str}}review_comment, mod_verifyid{{/str}}</dt><dd>{{reviewcomment}}</dd>{{/reviewcomment}}
+                </dl>
+            </div>
+            {{#ispending}}
+                <div class="verifyid-card-actions">
+                    <label for="verifyid-comment-{{id}}" class="visually-hidden sr-only">{{#str}}review_comment, mod_verifyid{{/str}}</label>
+                    <input type="text" id="verifyid-comment-{{id}}" class="form-control mb-2" data-region="verifyid-comment"
+                        placeholder="{{#str}}review_comment_placeholder, mod_verifyid{{/str}}">
+                    <button type="button" class="btn btn-success me-2" data-action="verifyid-review" data-attemptid="{{id}}" data-decision="approve">
+                        {{#str}}approve, mod_verifyid{{/str}}
+                    </button>
+                    <button type="button" class="btn btn-danger" data-action="verifyid-review" data-attemptid="{{id}}" data-decision="reject">
+                        {{#str}}reject, mod_verifyid{{/str}}
+                    </button>
+                </div>
+            {{/ispending}}
+        </div>
+    {{/attempts}}
+</div>

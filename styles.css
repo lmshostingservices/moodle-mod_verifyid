@@ -302,6 +302,12 @@
     text-align: center;
     padding: 40px;
 }
+#verifyid-root .verifyid-loading.visible {
+    display: block;
+}
+#verifyid-root .verifyid-retake-btn {
+    margin-top: 12px;
+}
 #verifyid-root .verifyid-spinner {
     width: 48px;
     height: 48px;
@@ -335,4 +341,114 @@
     width: 14px;
     height: 14px;
     color: white;
+}
+
+/* Trainer review page. */
+#verifyid-review .verifyid-search {
+    max-width: 400px;
+}
+#verifyid-review .verifyid-empty {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    color: #64748b;
+}
+#verifyid-review .verifyid-card {
+    margin-bottom: 16px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #ef4444;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+#verifyid-review .verifyid-card.verifyid-status-verified {
+    border-color: #10b981;
+}
+#verifyid-review .verifyid-card.verifyid-status-pending {
+    border-color: #f59e0b;
+}
+#verifyid-review .verifyid-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f1f5f9;
+}
+#verifyid-review .verifyid-card-name {
+    font-weight: 600;
+    color: #1e293b;
+}
+#verifyid-review .verifyid-score {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-right: 8px;
+}
+#verifyid-review .verifyid-status {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    color: #b91c1c;
+}
+#verifyid-review .verifyid-status-verified .verifyid-status {
+    color: #047857;
+}
+#verifyid-review .verifyid-status-pending .verifyid-status {
+    color: #b45309;
+}
+#verifyid-review .verifyid-card-body {
+    padding: 16px 20px;
+}
+#verifyid-review .verifyid-photos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    text-align: center;
+}
+#verifyid-review .verifyid-photo-label {
+    margin: 0 0 8px 0;
+    color: #64748b;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+#verifyid-review .verifyid-photo {
+    max-height: 160px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+#verifyid-review .verifyid-noimage {
+    background: #f8fafc;
+    padding: 40px 20px;
+    border-radius: 8px;
+    color: #64748b;
+}
+#verifyid-review .verifyid-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 16px;
+    margin: 12px 0 0 0;
+    font-size: 0.85rem;
+}
+#verifyid-review .verifyid-details dd {
+    margin: 0;
+}
+#verifyid-review .verifyid-card-actions {
+    background: #fafafa;
+    padding: 12px 20px;
+    border-top: 1px solid #f1f5f9;
+}
+
+/* Settings page notices. */
+.verifyid-central-notice {
+    margin-bottom: 16px;
 }
