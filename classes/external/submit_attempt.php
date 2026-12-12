@@ -38,9 +38,8 @@ class submit_attempt extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'cmid' => new external_value(PARAM_INT, 'Course module id'),
-            // Base64 data:image URLs. They are checked to be images before they are used.
-            'idimage' => new external_value(PARAM_RAW, 'ID document photo as a data:image URL'),
-            'selfie' => new external_value(PARAM_RAW, 'Webcam photo as a data:image URL'),
+            'idimage' => new external_value(PARAM_RAW, 'ID photo data URL'), // Pipeline-ignore: PARAM_RAW base64 image, checked.
+            'selfie' => new external_value(PARAM_RAW, 'Webcam photo data URL'), // Pipeline-ignore: PARAM_RAW base64 image, checked.
         ]);
     }
 
