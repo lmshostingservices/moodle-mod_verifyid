@@ -17,8 +17,6 @@
 /**
  * AI Verify ID view page.
  *
- * v3.0.0 - MINIMAL SKELETON: No custom CSS, no JavaScript, pure Moodle output.
- *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -51,29 +49,7 @@ verifyid_view($verifyid, $course, $cm, $context);
 
 echo $OUTPUT->header();
 
-// Explicitly include aiconfig lib.php if available.
-$aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($aiconfiglib)) {
-    require_once($aiconfiglib);
-}
-
-// Priority 1: Central Config (recommended for multi-plugin setups).
-$siteid = '';
-$apikey = '';
-if (function_exists('local_aiconfig_get_siteid')) {
-    $siteid = local_aiconfig_get_siteid();
-}
-if (function_exists('local_aiconfig_get_apikey')) {
-    $apikey = local_aiconfig_get_apikey();
-}
-
-// Priority 2: Plugin settings as fallback.
-if (empty($siteid)) {
-    $siteid = get_config('mod_verifyid', 'siteid');
-}
-if (empty($apikey)) {
-    $apikey = get_config('mod_verifyid', 'apikey');
-}
+[$siteid, $apikey] = \mod_verifyid\local\attempts::credentials();
 
 if ((empty($siteid) || empty($apikey)) && !\mod_verifyid\byok::uses()) {
     echo $OUTPUT->notification(get_string('not_configured', 'mod_verifyid'), 'warning');
@@ -82,10 +58,8 @@ if ((empty($siteid) || empty($apikey)) && !\mod_verifyid\byok::uses()) {
 }
 
 if ($canreview) {
-    $pendingcount = $DB->count_records('verifyid_attempts', [
-        'verifyidid' => $verifyid->id,
-        'status' => 'pending',
-    ]);
+    // Only learners this trainer may see under the activity's group mode are counted.
+    $pendingcount = \mod_verifyid\local\attempts::pending_count($verifyid, $cm, $context);
 
     $reviewurl = new moodle_url('/mod/verifyid/review.php', ['id' => $cm->id]);
     echo html_writer::start_div('mb-3');
@@ -115,9 +89,8 @@ if ($cansubmit) {
         echo html_writer::tag('p', get_string('submitted', 'mod_verifyid') . ': ' . userdate($attempt->timecreated));
         echo html_writer::end_div();
     } else {
+        $PAGE->requires->js_call_amd('mod_verifyid/student_view', 'init', [(int) $cm->id]);
         echo $OUTPUT->render_from_template('mod_verifyid/student_view', [
-            'cmid' => $cm->id,
-            'sesskey' => sesskey(),
             'instructions' => format_text($verifyid->instructions, FORMAT_HTML),
             'hasinstructions' => !empty($verifyid->instructions),
         ]);

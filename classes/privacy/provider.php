@@ -39,6 +39,10 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** @var string[] Every column of verifyid_attempts that holds personal data. */
+    const ATTEMPT_FIELDS = ['userid', 'status', 'similarity', 'facesimilarity', 'namesimilarity', 'extractedname',
+        'documenttype', 'idimage', 'selfie', 'airesponse', 'reviewerid', 'reviewcomment', 'timecreated', 'timereviewed'];
+
     /**
      * Get metadata about data stored by this plugin.
      *
@@ -46,18 +50,11 @@ class provider implements
      * @return collection
      */
     public static function get_metadata(collection $collection): collection {
-        $collection->add_database_table(
-            'verifyid_attempts',
-            [
-                'userid' => 'privacy:metadata:verifyid_attempts:userid',
-                'idimage' => 'privacy:metadata:verifyid_attempts:idimage',
-                'selfie' => 'privacy:metadata:verifyid_attempts:selfie',
-                'status' => 'privacy:metadata:verifyid_attempts:status',
-                'similarity' => 'privacy:metadata:verifyid_attempts:similarity',
-                'timecreated' => 'privacy:metadata:verifyid_attempts:timecreated',
-            ],
-            'privacy:metadata:verifyid_attempts'
-        );
+        $fields = [];
+        foreach (self::ATTEMPT_FIELDS as $field) {
+            $fields[$field] = 'privacy:metadata:verifyid_attempts:' . $field;
+        }
+        $collection->add_database_table('verifyid_attempts', $fields, 'privacy:metadata:verifyid_attempts');
 
         // The photos and the learner's name are sent for the check: to LMS Labs, or to the site's own AI.
         $collection->add_external_location_link('lmslabs', [
@@ -75,7 +72,7 @@ class provider implements
     }
 
     /**
-     * Get contexts that contain user data.
+     * Get contexts that contain user data: the learner's own attempts, and attempts the user reviewed.
      *
      * @param int $userid The user ID.
      * @return contextlist
@@ -87,17 +84,15 @@ class provider implements
                   FROM {context} ctx
                   JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :contextlevel
                   JOIN {modules} m ON m.id = cm.module AND m.name = :modname
-                  JOIN {verifyid} v ON v.id = cm.instance
-                  JOIN {verifyid_attempts} va ON va.verifyidid = v.id
-                 WHERE va.userid = :userid";
+                  JOIN {verifyid_attempts} va ON va.verifyidid = cm.instance
+                 WHERE va.userid = :userid OR va.reviewerid = :reviewerid";
 
-        $params = [
+        $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_MODULE,
             'modname' => 'verifyid',
             'userid' => $userid,
-        ];
-
-        $contextlist->add_from_sql($sql, $params);
+            'reviewerid' => $userid,
+        ]);
 
         return $contextlist;
     }
@@ -114,30 +109,26 @@ class provider implements
             return;
         }
 
-        $sql = "SELECT va.userid
-                  FROM {verifyid_attempts} va
-                  JOIN {verifyid} v ON v.id = va.verifyidid
-                  JOIN {course_modules} cm ON cm.instance = v.id
-                  JOIN {modules} m ON m.id = cm.module AND m.name = :modname
-                 WHERE cm.id = :cmid";
+        $params = ['modname' => 'verifyid', 'cmid' => $context->instanceid];
+        $from = "FROM {verifyid_attempts} va
+                 JOIN {course_modules} cm ON cm.instance = va.verifyidid
+                 JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                WHERE cm.id = :cmid";
 
-        $params = [
-            'modname' => 'verifyid',
-            'cmid' => $context->instanceid,
-        ];
-
-        $userlist->add_from_sql('userid', $sql, $params);
+        $userlist->add_from_sql('userid', "SELECT va.userid {$from}", $params);
+        $userlist->add_from_sql('reviewerid', "SELECT va.reviewerid {$from} AND va.reviewerid IS NOT NULL", $params);
     }
 
     /**
-     * Export user data.
+     * Export user data: each attempt with every stored field and both photos, and the reviews the user made.
      *
      * @param approved_contextlist $contextlist The approved contexts.
      */
     public static function export_user_data(approved_contextlist $contextlist) {
         global $DB;
 
-        $userid = $contextlist->get_user()->id;
+        $userid = (int) $contextlist->get_user()->id;
+        $root = get_string('pluginname', 'mod_verifyid');
 
         foreach ($contextlist->get_contexts() as $context) {
             if ($context->contextlevel != CONTEXT_MODULE) {
@@ -148,25 +139,73 @@ class provider implements
             if (!$cm) {
                 continue;
             }
+            $writer = writer::with_context($context);
 
-            $attempts = $DB->get_records('verifyid_attempts', [
-                'verifyidid' => $cm->instance,
-                'userid' => $userid,
-            ]);
-
+            $attempts = $DB->get_records('verifyid_attempts', ['verifyidid' => $cm->instance, 'userid' => $userid], 'id');
             foreach ($attempts as $attempt) {
+                $subcontext = [$root, get_string('privacy:attempt', 'mod_verifyid', $attempt->id)];
+                $airesponse = json_decode((string) $attempt->airesponse);
                 $data = (object) [
                     'status' => $attempt->status,
                     'similarity' => $attempt->similarity,
+                    'facesimilarity' => $attempt->facesimilarity,
+                    'namesimilarity' => $attempt->namesimilarity,
+                    'extractedname' => $attempt->extractedname,
+                    'documenttype' => $attempt->documenttype,
+                    'airesponse' => $airesponse ?? $attempt->airesponse,
+                    'reviewedbytrainer' => transform::yesno(!empty($attempt->reviewerid)),
+                    'reviewcomment' => $attempt->reviewcomment,
                     'timecreated' => transform::datetime($attempt->timecreated),
+                    'timereviewed' => $attempt->timereviewed ? transform::datetime($attempt->timereviewed) : null,
                 ];
+                $writer->export_data($subcontext, $data);
+                foreach (['idimage' => 'id_document', 'selfie' => 'webcam_photo'] as $field => $name) {
+                    $image = self::decode_image((string) $attempt->{$field});
+                    if ($image !== null) {
+                        $writer->export_custom_file($subcontext, $name . '.' . $image[0], $image[1]);
+                    }
+                }
+            }
 
-                writer::with_context($context)->export_data(
-                    [get_string('pluginname', 'mod_verifyid')],
-                    $data
-                );
+            // Decisions this user made as a trainer, without the learners' photos.
+            $reviews = $DB->get_records(
+                'verifyid_attempts',
+                ['verifyidid' => $cm->instance, 'reviewerid' => $userid],
+                'id',
+                'id, status, reviewcomment, timereviewed'
+            );
+            if ($reviews) {
+                $export = [];
+                foreach ($reviews as $review) {
+                    $export[] = (object) [
+                        'attempt' => $review->id,
+                        'decision' => $review->status,
+                        'reviewcomment' => $review->reviewcomment,
+                        'timereviewed' => $review->timereviewed ? transform::datetime($review->timereviewed) : null,
+                    ];
+                }
+                $writer->export_data([$root, get_string('privacy:reviews', 'mod_verifyid')], (object) ['reviews' => $export]);
             }
         }
+    }
+
+    /**
+     * Turn a data:image URL into a file extension and its bytes.
+     *
+     * @param string $dataurl The stored image.
+     * @return array|null [extension, bytes], or null if it is not an image.
+     */
+    protected static function decode_image(string $dataurl): ?array {
+        if (!preg_match('~^data:image/([a-z0-9.+-]+);base64,~i', $dataurl, $match)) {
+            return null;
+        }
+        $bytes = base64_decode(substr($dataurl, strlen($match[0])), true);
+        if ($bytes === false || $bytes === '') {
+            return null;
+        }
+        $type = strtolower($match[1]);
+        $extension = ['jpeg' => 'jpg', 'svg+xml' => 'svg'][$type] ?? preg_replace('~[^a-z0-9]~', '', $type);
+        return [$extension, $bytes];
     }
 
     /**
@@ -190,14 +229,12 @@ class provider implements
     }
 
     /**
-     * Delete data for a specific user.
+     * Delete data for a specific user: their attempts, and their name on attempts they reviewed.
      *
      * @param approved_contextlist $contextlist The approved contexts.
      */
     public static function delete_data_for_user(approved_contextlist $contextlist) {
-        global $DB;
-
-        $userid = $contextlist->get_user()->id;
+        $userid = (int) $contextlist->get_user()->id;
 
         foreach ($contextlist->get_contexts() as $context) {
             if ($context->contextlevel != CONTEXT_MODULE) {
@@ -208,11 +245,7 @@ class provider implements
             if (!$cm) {
                 continue;
             }
-
-            $DB->delete_records('verifyid_attempts', [
-                'verifyidid' => $cm->instance,
-                'userid' => $userid,
-            ]);
+            self::delete_users((int) $cm->instance, [$userid]);
         }
     }
 
@@ -222,8 +255,6 @@ class provider implements
      * @param approved_userlist $userlist The approved userlist.
      */
     public static function delete_data_for_users(approved_userlist $userlist) {
-        global $DB;
-
         $context = $userlist->get_context();
 
         if ($context->contextlevel != CONTEXT_MODULE) {
@@ -239,13 +270,29 @@ class provider implements
         if (empty($userids)) {
             return;
         }
+        self::delete_users((int) $cm->instance, $userids);
+    }
+
+    /**
+     * Delete the attempts of some users in one activity, and unlink them as reviewers.
+     *
+     * The learner's own attempt stays when only its reviewer is deleted; the reviewer is no longer named on it.
+     *
+     * @param int $verifyidid Activity instance id.
+     * @param int[] $userids Users.
+     */
+    protected static function delete_users(int $verifyidid, array $userids): void {
+        global $DB;
 
         [$insql, $inparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-        $params = array_merge(['verifyidid' => $cm->instance], $inparams);
+        $params = array_merge(['verifyidid' => $verifyidid], $inparams);
 
-        $DB->delete_records_select(
+        $DB->delete_records_select('verifyid_attempts', "verifyidid = :verifyidid AND userid $insql", $params);
+        $DB->set_field_select(
             'verifyid_attempts',
-            "verifyidid = :verifyidid AND userid $insql",
+            'reviewerid',
+            null,
+            "verifyidid = :verifyidid AND reviewerid $insql",
             $params
         );
     }

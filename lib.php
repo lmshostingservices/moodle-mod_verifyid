@@ -34,6 +34,10 @@ function verifyid_supports($feature) {
             return true;
         case FEATURE_SHOW_DESCRIPTION:
             return true;
+        case FEATURE_GROUPS:
+            return true;
+        case FEATURE_GROUPINGS:
+            return true;
         case FEATURE_BACKUP_MOODLE2:
             return true;
         case FEATURE_MOD_PURPOSE:
@@ -113,7 +117,7 @@ function verifyid_delete_instance($id) {
 }
 
 /**
- * Trigger module viewed event.
+ * Trigger the module viewed event and mark the activity viewed for completion.
  *
  * @param stdClass $verifyid The module instance
  * @param stdClass $course The course
@@ -121,7 +125,14 @@ function verifyid_delete_instance($id) {
  * @param context_module $context Module context
  */
 function verifyid_view($verifyid, $course, $cm, $context) {
-    // Update completion state only - no custom event logging needed for v3.0.0 skeleton.
+    $event = \mod_verifyid\event\course_module_viewed::create([
+        'objectid' => $verifyid->id,
+        'context' => $context,
+    ]);
+    $event->add_record_snapshot('course', $course);
+    $event->add_record_snapshot('verifyid', $verifyid);
+    $event->trigger();
+
     $completion = new completion_info($course);
     $completion->set_module_viewed($cm);
 }
