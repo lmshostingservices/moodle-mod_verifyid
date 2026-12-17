@@ -1,3 +1,27 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <libraries>
+  <library>
+    <location>lib/faceapi</location>
+    <name>face-api (vladmandic/face-api) with TensorFlow.js and its pretrained face models</name>
+    <description>Finds the face on the ID and in the webcam photo and describes each one, in the learner's browser, so the photos are compared without leaving the Moodle site.</description>
+    <version>1.7.15</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/vladmandic/face-api</repository>
+    <copyrights>
+      <copyright>Vladimir Mandic</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>lib/tesseract</location>
+    <name>Tesseract.js with tesseract.js-core and the English Tesseract data</name>
+    <description>Reads the printed name on the ID photo in the learner's browser.</description>
+    <version>7.0.0</version>
+    <license>Apache</license>
+    <licenseversion>2.0</licenseversion>
+    <repository>https://github.com/naptha/tesseract.js</repository>
+    <copyrights>
+      <copyright>Project Naptha and the Tesseract.js contributors</copyright>
+    </copyrights>
+  </library>
 </libraries>

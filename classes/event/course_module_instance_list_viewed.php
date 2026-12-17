@@ -17,7 +17,7 @@
 namespace mod_verifyid\event;
 
 /**
- * The list of AI Verify ID activities in a course was viewed.
+ * The list of Verify ID activities in a course was viewed.
  *
  * @package    mod_verifyid
  * @copyright  2026 LMS Hosting Services

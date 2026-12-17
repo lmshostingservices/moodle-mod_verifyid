@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Privacy provider for AI Verify ID.
+ * Privacy provider for Verify ID.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
@@ -41,7 +41,7 @@ class provider implements
     \core_privacy\local\request\plugin\provider {
     /** @var string[] Every column of verifyid_attempts that holds personal data. */
     const ATTEMPT_FIELDS = ['userid', 'status', 'similarity', 'facesimilarity', 'namesimilarity', 'extractedname',
-        'documenttype', 'idimage', 'selfie', 'airesponse', 'reviewerid', 'reviewcomment', 'timecreated', 'timereviewed'];
+        'documenttype', 'idimage', 'selfie', 'checkdetails', 'reviewerid', 'reviewcomment', 'timecreated', 'timereviewed'];
 
     /**
      * Get metadata about data stored by this plugin.
@@ -56,17 +56,7 @@ class provider implements
         }
         $collection->add_database_table('verifyid_attempts', $fields, 'privacy:metadata:verifyid_attempts');
 
-        // The photos and the learner's name are sent for the check: to LMS Labs, or to the site's own AI.
-        $collection->add_external_location_link('lmslabs', [
-            'idimage' => 'privacy:metadata:lmslabs:idimage',
-            'selfie' => 'privacy:metadata:lmslabs:selfie',
-            'fullname' => 'privacy:metadata:lmslabs:fullname',
-        ], 'privacy:metadata:lmslabs');
-        $collection->add_external_location_link('byok_ai', [
-            'idimage' => 'privacy:metadata:lmslabs:idimage',
-            'selfie' => 'privacy:metadata:lmslabs:selfie',
-            'fullname' => 'privacy:metadata:lmslabs:fullname',
-        ], 'privacy:metadata:byok_ai');
+        // The checks run in the learner's browser with libraries bundled in this plugin: nothing is sent elsewhere.
 
         return $collection;
     }
@@ -144,7 +134,7 @@ class provider implements
             $attempts = $DB->get_records('verifyid_attempts', ['verifyidid' => $cm->instance, 'userid' => $userid], 'id');
             foreach ($attempts as $attempt) {
                 $subcontext = [$root, get_string('privacy:attempt', 'mod_verifyid', $attempt->id)];
-                $airesponse = json_decode((string) $attempt->airesponse);
+                $checkdetails = json_decode((string) $attempt->checkdetails);
                 $data = (object) [
                     'status' => $attempt->status,
                     'similarity' => $attempt->similarity,
@@ -152,7 +142,7 @@ class provider implements
                     'namesimilarity' => $attempt->namesimilarity,
                     'extractedname' => $attempt->extractedname,
                     'documenttype' => $attempt->documenttype,
-                    'airesponse' => $airesponse ?? $attempt->airesponse,
+                    'checkdetails' => $checkdetails ?? $attempt->checkdetails,
                     'reviewedbytrainer' => transform::yesno(!empty($attempt->reviewerid)),
                     'reviewcomment' => $attempt->reviewcomment,
                     'timecreated' => transform::datetime($attempt->timecreated),

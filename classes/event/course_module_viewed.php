@@ -17,7 +17,7 @@
 namespace mod_verifyid\event;
 
 /**
- * An AI Verify ID activity was viewed.
+ * An Verify ID activity was viewed.
  *
  * @package    mod_verifyid
  * @copyright  2026 LMS Hosting Services

@@ -55,7 +55,7 @@ class attempt_reviewed extends \core\event\base {
      */
     public function get_description() {
         return "The user with id '{$this->userid}' set identity check attempt '{$this->objectid}' of the user " .
-            "with id '{$this->relateduserid}' to '{$this->other['status']}' in the AI Verify ID activity with " .
+            "with id '{$this->relateduserid}' to '{$this->other['status']}' in the Verify ID activity with " .
             "course module id '{$this->contextinstanceid}'.";
     }
 

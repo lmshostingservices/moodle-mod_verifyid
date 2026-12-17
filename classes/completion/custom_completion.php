@@ -19,7 +19,7 @@ namespace mod_verifyid\completion;
 use core_completion\activity_custom_completion;
 
 /**
- * Custom completion rules for AI Verify ID.
+ * Custom completion rules for Verify ID.
  *
  * @package    mod_verifyid
  * @copyright  2026 LMS Labs

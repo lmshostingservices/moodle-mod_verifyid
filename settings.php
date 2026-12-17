@@ -15,11 +15,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * AI Verify ID settings.
+ * Verify ID settings.
  *
- * Note: Site ID and API Key are managed via AI Grader Central Config (local_aiconfig).
- * These fallback settings are only used if Central Config is not installed.
- * This plugin has additional threshold settings that require configuration.
+ * The checks run in the learner's browser with libraries bundled in this plugin, so there is no service to connect.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
@@ -28,65 +26,19 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-// CRITICAL: Use defensive pattern - check both $hassiteconfig AND isset($settings).
-// This prevents errors when $settings is not pre-created by Moodle in some contexts.
 if ($hassiteconfig && isset($settings)) {
-    // Check if central config is available.
-    $centralconfigurl = new moodle_url('/admin/settings.php', ['section' => 'local_aiconfig']);
-    $centralconfiginstalled = file_exists($CFG->dirroot . '/local/aiconfig/version.php');
-
-    if ($centralconfiginstalled) {
-        $notice = html_writer::div(
-            html_writer::tag('strong', get_string('central_installed', 'mod_verifyid')) . html_writer::empty_tag('br') .
-                get_string('central_installed_desc', 'mod_verifyid') . ' ' .
-                html_writer::link($centralconfigurl, get_string('central_configure', 'mod_verifyid')),
-            'alert alert-success verifyid-central-notice'
-        );
-    } else {
-        $notice = html_writer::div(
-            html_writer::tag('strong', get_string('central_recommended', 'mod_verifyid')) . html_writer::empty_tag('br') .
-                get_string('central_recommended_desc', 'mod_verifyid'),
-            'alert alert-warning verifyid-central-notice'
-        );
-    }
-    $settings->add(new admin_setting_heading('mod_verifyid/centralconfig_notice', '', $notice));
-
-    $fallback = $centralconfiginstalled ? ' ' . get_string('central_fallback', 'mod_verifyid') : '';
-
-    // API URL setting.
-    $settings->add(new admin_setting_configtext(
-        'mod_verifyid/apiurl',
-        get_string('apiurl', 'mod_verifyid'),
-        get_string('apiurl_desc', 'mod_verifyid'),
-        'https://lms-labs.com',
-        PARAM_URL
-    ));
-
-    // Site ID setting.
-    $settings->add(new admin_setting_configtext(
-        'mod_verifyid/siteid',
-        get_string('siteid', 'mod_verifyid'),
-        get_string('siteid_desc', 'mod_verifyid') . $fallback,
+    $settings->add(new admin_setting_heading(
+        'mod_verifyid/howitworks',
         '',
-        PARAM_TEXT
+        html_writer::div(get_string('settings_howitworks', 'mod_verifyid'), 'alert alert-info')
     ));
 
-    // API Key setting.
-    $settings->add(new admin_setting_configpasswordunmask(
-        'mod_verifyid/apikey',
-        get_string('apikey', 'mod_verifyid'),
-        get_string('apikey_desc', 'mod_verifyid') . $fallback,
-        ''
-    ));
-
-    // Threshold settings heading.
     $settings->add(new admin_setting_heading(
         'mod_verifyid/thresholds_heading',
         get_string('thresholds_heading', 'mod_verifyid'),
         get_string('thresholds_desc', 'mod_verifyid')
     ));
 
-    // Auto-approve threshold.
     $settings->add(new admin_setting_configtext(
         'mod_verifyid/auto_approve_threshold',
         get_string('auto_approve_threshold', 'mod_verifyid'),
@@ -95,25 +47,11 @@ if ($hassiteconfig && isset($settings)) {
         PARAM_INT
     ));
 
-    // Review threshold.
     $settings->add(new admin_setting_configtext(
         'mod_verifyid/review_threshold',
         get_string('review_threshold', 'mod_verifyid'),
         get_string('review_threshold_desc', 'mod_verifyid'),
         '70',
         PARAM_INT
-    ));
-
-    // Credits info.
-    $settings->add(new admin_setting_heading(
-        'mod_verifyid/credits_heading',
-        get_string('credits_heading', 'mod_verifyid'),
-        \mod_verifyid\byok::uses()
-            ? html_writer::div(
-                html_writer::tag('i', '', ['class' => 'fa fa-microchip me-2', 'aria-hidden' => 'true']) .
-                    s(get_string('byok_settings', 'mod_verifyid')),
-                'alert alert-success d-flex align-items-center py-2'
-            )
-            : get_string('credits_info', 'mod_verifyid')
     ));
 }

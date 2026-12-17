@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Library of functions for AI Verify ID.
+ * Library of functions for Verify ID.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
