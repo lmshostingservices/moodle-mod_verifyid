@@ -19,7 +19,7 @@ namespace mod_verifyid\completion;
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_verifyid\completion\custom_completion::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_verifyid\task\recalculate_completion::class)]
 /**
- * Tests for the AI Verify ID custom completion rule.
+ * Tests for the Verify ID custom completion rule.
  *
  * @package    mod_verifyid
  * @category   test

@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * AI Verify ID capability definitions.
+ * Verify ID capability definitions.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI

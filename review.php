@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * AI Verify ID review page for trainers.
+ * Verify ID review page for trainers.
  *
  * Lists only the learners the trainer may see under the activity's group mode.
  *
@@ -70,7 +70,10 @@ foreach ($attempts as $attempt) {
         'facesimilarity' => $format($attempt->facesimilarity),
         'namesimilarity' => $format($attempt->namesimilarity),
         'extractedname' => (string) $attempt->extractedname,
-        'documenttype' => (string) $attempt->documenttype,
+        'documenttype' => $attempt->documenttype !== null && $attempt->documenttype !== '' &&
+            get_string_manager()->string_exists('document_' . $attempt->documenttype, 'mod_verifyid')
+            ? get_string('document_' . $attempt->documenttype, 'mod_verifyid') : (string) $attempt->documenttype,
+        'facenotchecked' => $attempt->facesimilarity === null,
         // Only image data URLs are shown; anything else is left out.
         'idimage' => strpos((string) $attempt->idimage, 'data:image/') === 0 ? $attempt->idimage : '',
         'selfie' => strpos((string) $attempt->selfie, 'data:image/') === 0 ? $attempt->selfie : '',

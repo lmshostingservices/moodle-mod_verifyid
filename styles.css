@@ -452,3 +452,10 @@
 .verifyid-central-notice {
     margin-bottom: 16px;
 }
+
+.verifyid-check-status {
+    margin-top: 0.75rem;
+    margin-bottom: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+}

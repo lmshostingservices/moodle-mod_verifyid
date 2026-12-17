@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * AI Verify ID view page.
+ * Verify ID view page.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
@@ -48,14 +48,6 @@ $PAGE->set_pagelayout('incourse');
 verifyid_view($verifyid, $course, $cm, $context);
 
 echo $OUTPUT->header();
-
-[$siteid, $apikey] = \mod_verifyid\local\attempts::credentials();
-
-if ((empty($siteid) || empty($apikey)) && !\mod_verifyid\byok::uses()) {
-    echo $OUTPUT->notification(get_string('not_configured', 'mod_verifyid'), 'warning');
-    echo $OUTPUT->footer();
-    return;
-}
 
 if ($canreview) {
     // Only learners this trainer may see under the activity's group mode are counted.

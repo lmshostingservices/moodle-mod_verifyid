@@ -55,7 +55,7 @@ class attempt_submitted extends \core\event\base {
      */
     public function get_description() {
         return "The user with id '{$this->userid}' submitted identity check attempt '{$this->objectid}' " .
-            "(result: {$this->other['status']}) in the AI Verify ID activity with course module id " .
+            "(result: {$this->other['status']}) in the Verify ID activity with course module id " .
             "'{$this->contextinstanceid}'.";
     }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0] - 2026-12-17
+
+### Changed
+- The identity check now runs as built-in checks in the learner's own browser. The face on the ID is compared with the webcam photo, and the name printed on the ID is read and matched with the learner's Moodle name, by libraries bundled in the plugin. The photos are only ever sent to your Moodle site, never to LMS Labs or any other company, and no credits are used.
+- Renamed to Verify ID.
+- The webcam guide now shows a tick only when a real face is found, and a webcam photo with no face is not accepted.
+- If the checks cannot run on a learner's device, or no face is found on the ID, the check goes to a trainer instead of being decided automatically. Without a readable name it is never approved automatically.
+- The review page shows the document type in words, and "Not checked" when the face check could not run.
+- Removed: the LMS Labs Site ID, API key and API URL settings (saved values are deleted on upgrade) and Bring your own AI. The stored check result is now called "check details" and no longer keeps the full text read from the ID.
+- Upgrade note: the plugin ZIP is larger because it includes the face and text libraries. Nothing else to do after upgrading.
+
 ## [3.3.0] - 2026-12-12
 
 ### Changed (Moodle Marketplace review MMRT-359)

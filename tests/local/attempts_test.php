@@ -18,7 +18,7 @@ namespace mod_verifyid\local;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(attempts::class)]
 /**
- * Group rules and reviewing for AI Verify ID attempts.
+ * Group rules and reviewing for Verify ID attempts.
  *
  * @package    mod_verifyid
  * @category   test
@@ -103,6 +103,41 @@ final class attempts_test extends \advanced_testcase {
             $this->assertEquals('error_already_submitted', $e->errorcode);
             $this->assertStringNotContainsString('[[', $e->getMessage());
         }
+    }
+
+    /**
+     * A check is scored on this site from the browser's results, and nothing is sent elsewhere.
+     */
+    public function test_submit_scores_on_this_site(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['enablecompletion' => 1]);
+        $instance = $gen->create_module('verifyid', ['course' => $course->id]);
+        [$course, $cm] = get_course_and_cm_from_cmid($instance->cmid, 'verifyid');
+        $learner = $gen->create_and_enrol($course, 'student', ['firstname' => 'Sam', 'lastname' => 'Learner']);
+        $this->setUser($learner);
+        $verifyid = $GLOBALS['DB']->get_record('verifyid', ['id' => $instance->id]);
+        $face = json_encode(array_fill(0, 128, 0.05));
+        $sink = $this->redirectEvents();
+        $attempt = attempts::submit(
+            $verifyid,
+            $cm,
+            $course,
+            \context_module::instance($cm->id),
+            'data:image/png;base64,AA==',
+            'data:image/png;base64,AA==',
+            $face,
+            $face,
+            "PASSPORT\nLEARNER\nSAM"
+        );
+        $this->assertEquals('verified', $attempt->status);
+        $this->assertEquals('passport', $attempt->documenttype);
+        $this->assertEquals('SAM LEARNER', $attempt->extractedname);
+        $stored = $GLOBALS['DB']->get_record('verifyid_attempts', ['id' => $attempt->id]);
+        $this->assertEquals(100, (float) $stored->similarity);
+        $this->assertEquals(0.0, json_decode($stored->checkdetails)->facedistance);
+        $events = $sink->get_events();
+        $this->assertInstanceOf(\mod_verifyid\event\attempt_submitted::class, $events[0]);
     }
 
     /**

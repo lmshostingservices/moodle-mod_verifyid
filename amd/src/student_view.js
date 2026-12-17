@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Learner page of AI Verify ID: ID photo upload, webcam photo and submission.
+ * Learner page of Verify ID: ID photo upload, webcam photo, the built-in checks and submission.
  *
  * @module     mod_verifyid/student_view
  * @copyright  2026 LMS Hosting Services
@@ -24,39 +24,7 @@
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import {getString} from 'core/str';
-
-/**
- * Rough skin-tone check in the middle of the frame. Advisory only: it never blocks the capture.
- *
- * @param {ImageData} imageData Frame pixels.
- * @param {number} width Frame width.
- * @param {number} height Frame height.
- * @returns {boolean}
- */
-const detectFace = (imageData, width, height) => {
-    const data = imageData.data;
-    const startX = Math.floor(width / 2 - width * 0.2);
-    const endX = Math.floor(width / 2 + width * 0.2);
-    const startY = Math.floor(height / 2 - height * 0.25);
-    const endY = Math.floor(height / 2 + height * 0.25);
-    let skin = 0;
-    let total = 0;
-    for (let y = startY; y < endY; y += 4) {
-        for (let x = startX; x < endX; x += 4) {
-            const idx = (y * width + x) * 4;
-            const r = data[idx];
-            const g = data[idx + 1];
-            const b = data[idx + 2];
-            const max = Math.max(r, g, b);
-            const min = Math.min(r, g, b);
-            if (r > 80 && g > 40 && b > 20 && r > g && r > b && (max - min) > 15 && Math.abs(r - g) > 15) {
-                skin++;
-            }
-            total++;
-        }
-    }
-    return total > 0 && skin / total > 0.15;
-};
+import * as Checks from 'mod_verifyid/checks';
 
 /**
  * Show an image preview inside a container.
@@ -90,9 +58,60 @@ export const init = (cmid) => {
     let stream = null;
     let timer = null;
     let faceDetected = false;
+    let idDescriptor = '';
+    let idText = '';
+    let selfieDescriptor = '';
+    let idChecking = false;
+    let selfieChecking = false;
 
     const updateSubmit = () => {
-        $('submit-btn').disabled = !(idImage && selfie);
+        $('submit-btn').disabled = !(idImage && selfie) || idChecking || selfieChecking;
+    };
+    const setStatus = async(id, key, type) => {
+        const box = $(id);
+        if (!key) {
+            box.className = 'verifyid-check-status d-none';
+            box.textContent = '';
+            return;
+        }
+        box.textContent = await getString(key, 'mod_verifyid');
+        box.className = 'verifyid-check-status alert alert-' + type;
+    };
+    const loadImage = (src) => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+    });
+
+    // Start loading the face library straight away, so it is ready when the learner gets to it.
+    Checks.loadFaces().catch(() => null);
+
+    const checkId = async(src) => {
+        idChecking = true;
+        updateSubmit();
+        await setStatus('id-check-status', 'checking_id', 'info');
+        let img = null;
+        try {
+            img = await loadImage(src);
+        } catch (e) {
+            img = null;
+        }
+        const [descriptor, text] = img ? await Promise.all([Checks.describeFace(img, true), Checks.readText(img)]) : ['', ''];
+        if (src !== idImage) {
+            return;
+        }
+        idDescriptor = descriptor;
+        idText = text;
+        idChecking = false;
+        if (descriptor === Checks.NO_FACE) {
+            await setStatus('id-check-status', 'check_noface_id', 'warning');
+        } else if (descriptor === '') {
+            await setStatus('id-check-status', 'check_failed_id', 'warning');
+        } else {
+            await setStatus('id-check-status', 'check_ready_id', 'success');
+        }
+        updateSubmit();
     };
     const setHint = async(key, ready) => {
         $('camera-hint').textContent = await getString(key, 'mod_verifyid');
@@ -120,7 +139,7 @@ export const init = (cmid) => {
             preview($('id-preview'), idImage);
             $('upload-area').classList.add('has-file');
             $('step1-check').classList.remove('d-none');
-            updateSubmit();
+            checkId(idImage);
         };
         reader.readAsDataURL(file);
     });
@@ -141,45 +160,61 @@ export const init = (cmid) => {
         $('capture-btn').disabled = false;
         await setHint('face_hint_camera_ready', false);
 
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d', {willReadFrequently: true});
-        timer = setInterval(() => {
-            if (video.readyState !== 4) {
+        let busy = false;
+        timer = setInterval(async() => {
+            if (video.readyState !== 4 || busy) {
                 return;
             }
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-            const detected = detectFace(ctx.getImageData(0, 0, canvas.width, canvas.height), canvas.width, canvas.height);
-            if (detected !== faceDetected) {
+            busy = true;
+            const seen = await Checks.seesFace(video);
+            busy = false;
+            // When the check cannot run here, the guide stays neutral and the photo can still be taken.
+            const detected = seen === true;
+            if (timer && detected !== faceDetected) {
                 faceDetected = detected;
                 $('face-frame').classList.toggle('face-detected', detected);
                 $('face-tick').classList.toggle('visible', detected);
                 setHint(detected ? 'face_hint_ready' : 'face_hint_position', detected);
             }
-        }, 200);
+        }, 400);
     };
 
     $('start-camera-btn').addEventListener('click', startCamera);
 
-    $('capture-btn').addEventListener('click', () => {
+    $('capture-btn').addEventListener('click', async() => {
         const video = $('verifyid-video');
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         canvas.getContext('2d').drawImage(video, 0, 0);
-        selfie = canvas.toDataURL('image/jpeg', 0.9);
-        preview($('selfie-preview'), selfie);
         stopCamera();
         $('camera-container').classList.add('d-none');
         $('retake-btn').classList.remove('d-none');
+        preview($('selfie-preview'), canvas.toDataURL('image/jpeg', 0.9));
+        selfieChecking = true;
+        updateSubmit();
+        await setStatus('selfie-check-status', 'checking_photo', 'info');
+        const descriptor = await Checks.describeFace(canvas);
+        selfieChecking = false;
+        if (descriptor === Checks.NO_FACE) {
+            // A webcam photo is easy to take again, so one with no face is not accepted.
+            await setStatus('selfie-check-status', 'check_noface_selfie', 'warning');
+            selfie = null;
+            updateSubmit();
+            return;
+        }
+        await setStatus('selfie-check-status', null);
+        selfie = canvas.toDataURL('image/jpeg', 0.9);
+        selfieDescriptor = descriptor;
         $('step2-check').classList.remove('d-none');
         updateSubmit();
     });
 
     $('retake-btn').addEventListener('click', () => {
         selfie = null;
+        selfieDescriptor = '';
         faceDetected = false;
+        setStatus('selfie-check-status', null);
         preview($('selfie-preview'), null);
         $('retake-btn').classList.add('d-none');
         $('step2-check').classList.add('d-none');
@@ -198,7 +233,14 @@ export const init = (cmid) => {
         $('submit-btn').disabled = true;
         Ajax.call([{
             methodname: 'mod_verifyid_submit_attempt',
-            args: {cmid: cmid, idimage: idImage, selfie: selfie},
+            args: {
+                cmid: cmid,
+                idimage: idImage,
+                selfie: selfie,
+                iddescriptor: idDescriptor,
+                selfiedescriptor: selfieDescriptor,
+                idtext: idText,
+            },
         }])[0].then(() => {
             window.location.reload();
             return null;

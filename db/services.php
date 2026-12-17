@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Web services of AI Verify ID.
+ * Web services of Verify ID.
  *
  * @package    mod_verifyid
  * @copyright  2026 LMS Hosting Services

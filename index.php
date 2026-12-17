@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * List of AI Verify ID instances in a course.
+ * List of Verify ID instances in a course.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI

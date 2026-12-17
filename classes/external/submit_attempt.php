@@ -23,7 +23,7 @@ use core_external\external_value;
 use mod_verifyid\local\attempts;
 
 /**
- * Submit a learner's ID document photo and webcam photo for the identity check.
+ * Submit a learner's ID document photo, webcam photo and the results of the built-in checks in their browser.
  *
  * @package    mod_verifyid
  * @copyright  2026 LMS Hosting Services
@@ -40,23 +40,55 @@ class submit_attempt extends external_api {
             'cmid' => new external_value(PARAM_INT, 'Course module id'),
             'idimage' => new external_value(PARAM_RAW, 'ID photo data URL'), // Pipeline-ignore: PARAM_RAW base64 image, checked.
             'selfie' => new external_value(PARAM_RAW, 'Webcam photo data URL'), // Pipeline-ignore: PARAM_RAW base64 image, checked.
+            'iddescriptor' => new external_value(
+                PARAM_RAW, // Pipeline-ignore: PARAM_RAW JSON face numbers, checked by checks::clean_descriptor.
+                'Face description of the ID photo',
+                VALUE_DEFAULT,
+                ''
+            ),
+            'selfiedescriptor' => new external_value(
+                PARAM_RAW, // Pipeline-ignore: PARAM_RAW JSON face numbers, checked by checks::clean_descriptor.
+                'Face description of the webcam photo',
+                VALUE_DEFAULT,
+                ''
+            ),
+            'idtext' => new external_value(
+                PARAM_RAW, // Pipeline-ignore: PARAM_RAW ID text has < fillers; only A-Z words are kept, never shown.
+                'Text read from the ID photo',
+                VALUE_DEFAULT,
+                ''
+            ),
         ]);
     }
 
     /**
-     * Run the identity check and store the attempt.
+     * Score the identity check and store the attempt.
      *
      * @param int $cmid Course module id.
      * @param string $idimage ID document photo.
      * @param string $selfie Webcam photo.
+     * @param string $iddescriptor Face description of the ID photo, made in the learner's browser.
+     * @param string $selfiedescriptor Face description of the webcam photo, made in the learner's browser.
+     * @param string $idtext Text read from the ID photo in the learner's browser.
      * @return array
      */
-    public static function execute(int $cmid, string $idimage, string $selfie): array {
+    public static function execute(
+        int $cmid,
+        string $idimage,
+        string $selfie,
+        string $iddescriptor = '',
+        string $selfiedescriptor = '',
+        string $idtext = ''
+    ): array {
         global $DB;
-        $params = self::validate_parameters(
-            self::execute_parameters(),
-            ['cmid' => $cmid, 'idimage' => $idimage, 'selfie' => $selfie]
-        );
+        $params = self::validate_parameters(self::execute_parameters(), [
+            'cmid' => $cmid,
+            'idimage' => $idimage,
+            'selfie' => $selfie,
+            'iddescriptor' => $iddescriptor,
+            'selfiedescriptor' => $selfiedescriptor,
+            'idtext' => $idtext,
+        ]);
 
         [$course, $cm] = get_course_and_cm_from_cmid($params['cmid'], 'verifyid');
         $context = \context_module::instance($cm->id);
@@ -64,13 +96,20 @@ class submit_attempt extends external_api {
         require_capability('mod/verifyid:submit', $context);
         $verifyid = $DB->get_record('verifyid', ['id' => $cm->instance], '*', MUST_EXIST);
 
-        // The check can take up to a minute: do not hold the session lock meanwhile.
-        \core\session\manager::write_close();
-
-        $attempt = attempts::submit($verifyid, $cm, $course, $context, $params['idimage'], $params['selfie']);
+        $attempt = attempts::submit(
+            $verifyid,
+            $cm,
+            $course,
+            $context,
+            $params['idimage'],
+            $params['selfie'],
+            $params['iddescriptor'],
+            $params['selfiedescriptor'],
+            $params['idtext']
+        );
         return [
             'status' => $attempt->status,
-            'similarity' => (float) $attempt->similarity,
+            'similarity' => (float) ($attempt->similarity ?? 0),
             'message' => get_string('status_' . $attempt->status . '_desc', 'mod_verifyid'),
         ];
     }

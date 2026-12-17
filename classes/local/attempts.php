@@ -136,7 +136,9 @@ class attempts {
     }
 
     /**
-     * Run the identity check for the current user and store the attempt.
+     * Score the identity check for the current user and store the attempt.
+     *
+     * The face descriptions and the text on the ID come from the built-in checks in the learner's browser.
      *
      * @param stdClass $verifyid Activity instance.
      * @param \cm_info|stdClass $cm Course module.
@@ -144,6 +146,9 @@ class attempts {
      * @param context_module $context Module context.
      * @param string $idimage The ID document photo as a data:image URL.
      * @param string $selfie The webcam photo as a data:image URL.
+     * @param string $iddescriptor Face description of the ID photo ('noface', or '' when the check could not run).
+     * @param string $selfiedescriptor Face description of the webcam photo ('noface', or '').
+     * @param string $idtext Text read from the ID photo ('' when it could not be read).
      * @return stdClass The stored attempt.
      */
     public static function submit(
@@ -152,9 +157,12 @@ class attempts {
         stdClass $course,
         context_module $context,
         string $idimage,
-        string $selfie
+        string $selfie,
+        string $iddescriptor = '',
+        string $selfiedescriptor = '',
+        string $idtext = ''
     ): stdClass {
-        global $CFG, $DB, $USER;
+        global $DB, $USER;
 
         if ($DB->record_exists('verifyid_attempts', ['verifyidid' => $verifyid->id, 'userid' => $USER->id])) {
             throw new moodle_exception('error_already_submitted', 'mod_verifyid');
@@ -166,70 +174,31 @@ class attempts {
             throw new moodle_exception('error_no_selfie', 'mod_verifyid');
         }
 
-        [$siteid, $apikey] = self::credentials();
         $autoapprove = (int) get_config('mod_verifyid', 'auto_approve_threshold') ?: 80;
         $reviewthreshold = (int) get_config('mod_verifyid', 'review_threshold') ?: 70;
-
-        $postdata = json_encode([
-            'siteId' => $siteid,
-            'apiKey' => $apikey,
-            'idPhoto' => $idimage,
-            'webcamPhoto' => $selfie,
-            'userFirstName' => $USER->firstname,
-            'userLastName' => $USER->lastname,
-            'userFullName' => fullname($USER),
-        ]);
-
-        // Bring your own AI: the check runs on this site's own AI, with no LMS Labs credits.
-        $ownai = \mod_verifyid\byok::answer($postdata);
-        if ($ownai !== null) {
-            [$httpcode, $response] = $ownai;
-            $curlerror = '';
-        } else {
-            require_once($CFG->libdir . '/filelib.php');
-            $apiurl = (string) get_config('mod_verifyid', 'apiurl');
-            $curl = new \curl();
-            $curl->setopt(['CURLOPT_TIMEOUT' => 60]);
-            $curl->setHeader(['Content-Type: application/json']);
-            $response = $curl->post(rtrim($apiurl, '/') . '/api/verify-id', $postdata);
-            $httpcode = $curl->info['http_code'] ?? 0;
-            $curlerror = $curl->error;
-        }
-
-        if ($curlerror) {
-            throw new moodle_exception('error_api', 'mod_verifyid', '', null, $curlerror);
-        }
-        $result = json_decode((string) $response, true);
-        if ((int) $httpcode !== 200 || !$result) {
-            $debug = is_array($result) && isset($result['error']) ? (string) $result['error'] : 'HTTP ' . $httpcode;
-            throw new moodle_exception('error_api', 'mod_verifyid', '', null, $debug);
-        }
-
-        $similarity = isset($result['similarity']) ? floatval($result['similarity']) : 0;
-        if ($similarity >= $autoapprove) {
-            $status = 'verified';
-        } else if ($similarity >= $reviewthreshold) {
-            $status = 'pending';
-        } else {
-            $status = 'rejected';
-        }
+        $result = checks::score(
+            $iddescriptor,
+            $selfiedescriptor,
+            $idtext,
+            (string) $USER->firstname,
+            (string) $USER->lastname,
+            $autoapprove,
+            $reviewthreshold
+        );
+        $status = $result['status'];
 
         $attempt = new stdClass();
         $attempt->verifyidid = $verifyid->id;
         $attempt->userid = $USER->id;
         $attempt->status = $status;
-        $attempt->similarity = $similarity;
-        $attempt->facesimilarity = isset($result['faceMatch']['similarity'])
-            ? floatval($result['faceMatch']['similarity']) : $similarity;
-        $attempt->namesimilarity = isset($result['nameMatch']['confidence'])
-            ? floatval($result['nameMatch']['confidence']) : null;
-        $attempt->extractedname = isset($result['extractedName']['fullName'])
-            ? \core_text::substr((string) $result['extractedName']['fullName'], 0, 255) : null;
-        $attempt->documenttype = isset($result['documentType'])
-            ? \core_text::substr((string) $result['documentType'], 0, 50) : null;
+        $attempt->similarity = $result['similarity'];
+        $attempt->facesimilarity = $result['facesimilarity'];
+        $attempt->namesimilarity = $result['namesimilarity'];
+        $attempt->extractedname = $result['extractedname'];
+        $attempt->documenttype = $result['documenttype'];
         $attempt->idimage = $idimage;
         $attempt->selfie = $selfie;
-        $attempt->airesponse = $response;
+        $attempt->checkdetails = json_encode($result['details']);
         $attempt->timecreated = time();
         $attempt->id = $DB->insert_record('verifyid_attempts', $attempt);
 
@@ -296,27 +265,5 @@ class attempts {
             $completion->update_state($cm, COMPLETION_UNKNOWN, $attempt->userid);
         }
         return $attempt;
-    }
-
-    /**
-     * The LMS Labs Site ID and API key: AI Grader Central Config first, then this plugin's own settings.
-     *
-     * @return string[] [siteid, apikey]
-     */
-    public static function credentials(): array {
-        global $CFG;
-        $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-        if (file_exists($aiconfiglib)) {
-            require_once($aiconfiglib);
-        }
-        $siteid = function_exists('local_aiconfig_get_siteid') ? (string) local_aiconfig_get_siteid() : '';
-        $apikey = function_exists('local_aiconfig_get_apikey') ? (string) local_aiconfig_get_apikey() : '';
-        if ($siteid === '') {
-            $siteid = (string) get_config('mod_verifyid', 'siteid');
-        }
-        if ($apikey === '') {
-            $apikey = (string) get_config('mod_verifyid', 'apikey');
-        }
-        return [$siteid, $apikey];
     }
 }

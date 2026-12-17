@@ -24,7 +24,7 @@ use core_privacy\tests\provider_testcase;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 /**
- * Privacy provider tests for AI Verify ID.
+ * Privacy provider tests for Verify ID.
  *
  * @package    mod_verifyid
  * @category   test
@@ -60,7 +60,7 @@ final class provider_test extends provider_testcase {
             'documenttype' => 'passport',
             'idimage' => self::PNG,
             'selfie' => 'data:image/jpeg;base64,' . base64_encode('jpegbytes'),
-            'airesponse' => '{"similarity":91.5}',
+            'checkdetails' => '{"overall":91.5}',
             'reviewerid' => $trainer->id,
             'reviewcomment' => 'Looks right',
             'timereviewed' => time(),
@@ -118,7 +118,7 @@ final class provider_test extends provider_testcase {
         $this->assertEquals(93, $data->facesimilarity);
         $this->assertEquals(88, $data->namesimilarity);
         $this->assertEquals('Looks right', $data->reviewcomment);
-        $this->assertEquals(91.5, $data->airesponse->similarity);
+        $this->assertEquals(91.5, $data->checkdetails->overall);
         $this->assertNotEmpty($data->timereviewed);
 
         $this->assertEquals(

@@ -29,6 +29,9 @@
  * @return bool
  */
 function xmldb_verifyid_upgrade($oldversion) {
+    global $DB;
+    $dbman = $DB->get_manager();
+
     if ($oldversion < 2026072300) {
         upgrade_mod_savepoint(true, 2026072300, 'verifyid');
     }
@@ -38,6 +41,20 @@ function xmldb_verifyid_upgrade($oldversion) {
         // who already meet it, in the background so large sites upgrade quickly.
         \core\task\manager::queue_adhoc_task(new \mod_verifyid\task\recalculate_completion(), true);
         upgrade_mod_savepoint(true, 2026112400, 'verifyid');
+    }
+
+    if ($oldversion < 2026121700) {
+        // The checks now run in the learner's browser: the stored result is no longer an AI response.
+        $table = new xmldb_table('verifyid_attempts');
+        $field = new xmldb_field('airesponse', XMLDB_TYPE_TEXT, null, null, null, null, null, 'selfie');
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->rename_field($table, $field, 'checkdetails');
+        }
+        // Nothing is sent to LMS Labs or another service any more: remove the old connection settings.
+        foreach (['apiurl', 'siteid', 'apikey'] as $name) {
+            unset_config($name, 'mod_verifyid');
+        }
+        upgrade_mod_savepoint(true, 2026121700, 'verifyid');
     }
 
     return true;

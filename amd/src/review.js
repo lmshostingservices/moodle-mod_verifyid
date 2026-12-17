@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Trainer review page of AI Verify ID: search by name, approve or reject.
+ * Trainer review page of Verify ID: search by name, approve or reject.
  *
  * @module     mod_verifyid/review
  * @copyright  2026 LMS Hosting Services

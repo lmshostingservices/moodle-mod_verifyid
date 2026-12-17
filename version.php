@@ -15,13 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Version information for AI Verify ID activity module.
- *
- * v3.1.6 - SESSION LOCK FIX: Added \core\session\manager::write_close() after auth checks to prevent
- *          blocking concurrent requests during AI verification.
- * v3.0.0 - COMPLETE REBUILD from scratch with ZERO CSS and ZERO JavaScript.
- * This is the absolute minimal Moodle activity skeleton to ensure navigation
- * is never affected.
+ * Version information for the Verify ID activity module.
  *
  * @package    mod_verifyid
  * @copyright  2025 Essay Grader AI
@@ -31,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_verifyid';
-$plugin->version   = 2026121200;
+$plugin->version   = 2026121700;
 $plugin->requires = 2023042400; // Moodle 4.2, for the core_external web service classes.
 $plugin->supported  = [402, 503]; // Moodle 4.2 to 5.3.
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release   = '3.3.0';
-$plugin->release_prev = '3.2.1';
+$plugin->release   = '4.0.0';
+$plugin->release_prev = '3.3.0';
