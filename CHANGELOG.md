@@ -1,5 +1,10 @@
 # Changelog
 
+## [4.0.1] - 2026-12-17
+
+### Changed
+- Wording only: the last mentions of the old name "AI Verify ID" are gone. Nothing to do after upgrading.
+
 ## [4.0.0] - 2026-12-17
 
 ### Changed
@@ -49,7 +54,7 @@
 
 ## Historical archive notes
 
-# Changelog - AI Verify ID Activity Module
+# Changelog - Verify ID Activity Module (earlier releases)
 
 All notable changes to this plugin will be documented in this file.
 

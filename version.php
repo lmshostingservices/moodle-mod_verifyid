@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_verifyid';
-$plugin->version   = 2026121700;
+$plugin->version   = 2026121701;
 $plugin->requires = 2023042400; // Moodle 4.2, for the core_external web service classes.
 $plugin->supported  = [402, 503]; // Moodle 4.2 to 5.3.
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release   = '4.0.0';
-$plugin->release_prev = '3.3.0';
+$plugin->release   = '4.0.1';
+$plugin->release_prev = '4.0.0';
